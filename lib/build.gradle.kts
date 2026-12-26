@@ -11,7 +11,7 @@ version = findProperty("VERSION_NAME")?.toString() ?: "unspecified"
 android {
     namespace = "net.ankio.ai.lib"
     compileSdk {
-        version = release(36) {
+        version = release(37) {
             minorApiLevel = 1
         }
     }

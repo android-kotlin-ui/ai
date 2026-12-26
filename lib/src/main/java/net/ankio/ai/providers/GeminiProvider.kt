@@ -52,7 +52,7 @@ class GeminiProvider(source: AiConfigSource) : BaseAIProvider(source) {
                 models
             }
         }.onFailure {
-            AiLog.e("GeminiProvider: 获取模型失败：${it.message}", it)
+            AiLog.e("GeminiProvider: failed to list models: ${it.message}", it)
         }.getOrElse { emptyList() }
     }
 
@@ -138,7 +138,7 @@ class GeminiProvider(source: AiConfigSource) : BaseAIProvider(source) {
                     }
                 }
             }.onFailure {
-                AiLog.e("GeminiProvider: 请求失败：${it.message}", it)
+                AiLog.e("GeminiProvider: request failed: ${it.message}", it)
             }.fold(
                 onSuccess = { it },
                 onFailure = { Result.failure(it) }
@@ -162,7 +162,7 @@ class GeminiProvider(source: AiConfigSource) : BaseAIProvider(source) {
                 ?.get("text")
                 ?.asString
         }.onFailure {
-            AiLog.e("GeminiProvider: 解析失败: ${it.message}", it)
+            AiLog.e("GeminiProvider: failed to parse response: ${it.message}", it)
         }.getOrNull()
     }
 }

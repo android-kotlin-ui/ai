@@ -43,7 +43,7 @@ abstract class BaseOpenAIProvider(source: AiConfigSource) : BaseAIProvider(sourc
      */
     override suspend fun getAvailableModels(): List<String> {
         // 日志：开始获取可用模型列表
-        AiLog.d("AI Provider: 获取可用模型列表")
+        AiLog.d("AI Provider: list models")
         val request = Request.Builder()
             .url("${openAiBase(getApiUri())}/v1/models")
             .bearer(getApiKey())
@@ -64,11 +64,11 @@ abstract class BaseOpenAIProvider(source: AiConfigSource) : BaseAIProvider(sourc
                 }
 
                 // 日志：获取模型成功，记录数量
-                AiLog.d("AI Provider: 模型获取成功，count=${models.size}")
+                AiLog.d("AI Provider: models loaded, count=${models.size}")
                 return models
             }
         }.getOrElse {
-            AiLog.e("AI Provider: 获取模型失败：${it.message}", it)
+            AiLog.e("AI Provider: failed to list models: ${it.message}", it)
             emptyList()
         }
     }
@@ -83,7 +83,7 @@ abstract class BaseOpenAIProvider(source: AiConfigSource) : BaseAIProvider(sourc
         image: String,
         onChunk: ((String) -> Unit)?
     ): Result<String> {
-        AiLog.d("AI Provider: 发起请求，model=${getModel()}, stream=${onChunk != null}, hasImage=${image.isNotBlank()}")
+        AiLog.d("AI Provider: request, model=${getModel()}, stream=${onChunk != null}, hasImage=${image.isNotBlank()}")
         val messages = mutableListOf<Any>()
         if (system.isNotEmpty()) {
             messages.add(mapOf("role" to "system", "content" to system))
@@ -138,7 +138,7 @@ abstract class BaseOpenAIProvider(source: AiConfigSource) : BaseAIProvider(sourc
             try {
                 send(buildRequest(withThink), withThink, onChunk)
             } catch (e: ThinkParamRejected) {
-                AiLog.d("AI Provider: $name 不认关思考参数（${e.message}），去掉后重试并记住")
+                AiLog.d("AI Provider: $name rejects the disable-thinking parameter (${e.message}), retry without it and remember")
                 noThinkParams += name
                 send(buildRequest(false), false, onChunk)
             }
@@ -161,7 +161,7 @@ abstract class BaseOpenAIProvider(source: AiConfigSource) : BaseAIProvider(sourc
     ): String {
         if (onChunk != null) {
             // 流式处理
-            AiLog.d("AI Provider: 开始流式响应处理")
+            AiLog.d("AI Provider: start reading stream")
             handleStreamResponse(request, onChunk, withThink)
             return "" // 流式模式以空串占位
         }
@@ -172,7 +172,7 @@ abstract class BaseOpenAIProvider(source: AiConfigSource) : BaseAIProvider(sourc
                     response.body?.string()?.removeThink() ?: error("Empty response body")
                 // 日志：非流式失败，打印响应片段
                 AiLog.e(
-                    "AI Provider: 响应失败 code=${response.code}，body=${body.take(3000)}"
+                    "AI Provider: request failed, code=${response.code}, body=${body.take(3000)}"
                 )
                 if (withThink && (response.code == 400 || response.code == 422)) {
                     throw ThinkParamRejected("HTTP ${response.code}")
@@ -183,7 +183,7 @@ abstract class BaseOpenAIProvider(source: AiConfigSource) : BaseAIProvider(sourc
             val body =
                 response.body?.string()?.removeThink() ?: error("Empty response body")
             // 日志：非流式成功，打印响应片段以便排查
-            AiLog.d("AI Provider: 响应成功(非流)，片段=${body.take(3000)}")
+            AiLog.d("AI Provider: response received (non-stream), body=${body.take(3000)}")
             val jsonObject = JsonParser.parseString(body).asJsonObject
 
             jsonObject
@@ -240,7 +240,7 @@ abstract class BaseOpenAIProvider(source: AiConfigSource) : BaseAIProvider(sourc
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     val body = response.body?.string().orEmpty()
-                    AiLog.e("AI Provider: Stream 请求失败: ${response.code}，body=${body.take(3000)}")
+                    AiLog.e("AI Provider: stream request failed, code=${response.code}, body=${body.take(3000)}")
                     if (withThink && (response.code == 400 || response.code == 422)) {
                         throw ThinkParamRejected("HTTP ${response.code}")
                     }
@@ -250,7 +250,7 @@ abstract class BaseOpenAIProvider(source: AiConfigSource) : BaseAIProvider(sourc
 
                 val source = response.body?.source()
                 if (source == null) {
-                    AiLog.e("AI Provider: Stream 响应体为空")
+                    AiLog.e("AI Provider: stream response body is empty")
                     return@withContext
                 }
 
@@ -279,7 +279,7 @@ abstract class BaseOpenAIProvider(source: AiConfigSource) : BaseAIProvider(sourc
                                 }
                             }
                         }.onFailure {
-                            AiLog.e("AI Provider: Stream 解析数据块失败: ${it.message}")
+                            AiLog.e("AI Provider: failed to parse stream chunk: ${it.message}")
                         }
 
                     }

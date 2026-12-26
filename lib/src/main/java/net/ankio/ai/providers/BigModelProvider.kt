@@ -81,7 +81,7 @@ class BigModelProvider(source: AiConfigSource) : BaseAIProvider(source) {
         image: String,
         onChunk: ((String) -> Unit)?
     ): Result<String> {
-        AiLog.d("BigModel: 发起请求，model=${getModel()}, stream=${onChunk != null}, hasImage=${image.isNotBlank()}")
+        AiLog.d("BigModel: request, model=${getModel()}, stream=${onChunk != null}, hasImage=${image.isNotBlank()}")
 
         val messages = mutableListOf<Any>()
         if (system.isNotEmpty()) {
@@ -128,7 +128,7 @@ class BigModelProvider(source: AiConfigSource) : BaseAIProvider(source) {
                     if (!response.isSuccessful) {
                         val err = response.body?.string()?.removeThink()
                         AiLog.e(
-                            "BigModel: 流式请求失败 code=${response.code}, body=${
+                            "BigModel: stream request failed, code=${response.code}, body=${
                                 err?.take(
                                     300
                                 )
@@ -161,7 +161,7 @@ class BigModelProvider(source: AiConfigSource) : BaseAIProvider(source) {
                     val resp =
                         response.body?.string()?.removeThink() ?: error("Empty response body")
                     if (!response.isSuccessful) {
-                        AiLog.e("BigModel: 请求失败 code=${response.code}, body=${resp.take(300)}")
+                        AiLog.e("BigModel: request failed, code=${response.code}, body=${resp.take(300)}")
                         error(parseErrorMessage(resp))
                     }
 
@@ -179,7 +179,7 @@ class BigModelProvider(source: AiConfigSource) : BaseAIProvider(source) {
                 }
             }
         }.onFailure {
-            AiLog.e("BigModel(Result): 请求失败：${it.message}", it)
+            AiLog.e("BigModel: request failed: ${it.message}", it)
         }
     }
 
